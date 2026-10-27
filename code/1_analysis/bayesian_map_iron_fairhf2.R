@@ -603,7 +603,7 @@ get_posterior_probs <- function(model_list){
         `0.8` = 100*mean(avg_effect < 0.8),
         .groups = "drop"
       ) |>
-        pivot_longer(everything(), names_to = "threshold", values_to = "post_prob")
+        tidyr::pivot_longer(everything(), names_to = "threshold", values_to = "post_prob")
   }
   bind_rows(
     mutate(calc_post_probs(tau5), model = "tau5"),
@@ -631,8 +631,6 @@ gt::gt(all_bayes_estimates_postprob) |>
 brms_object <- bayesian_fits[[1]]$ranef_brms_0pt125
 fillcol <- pal_cols[2]
 
-set.seed(1342)
-
 # Study-specific effects are deviations + average
 out_r <- spread_draws(brms_object, r_trial[trial,term], b_Intercept) |> 
   mutate(b_Intercept = r_trial + b_Intercept) 
@@ -642,6 +640,7 @@ out_f <- spread_draws(brms_object, b_Intercept) |>
   mutate(trial = "Pooled")
 
 # Predicted effect in 100 new studiess
+set.seed(1342)
 out_predict <- posterior_linpred(brms_object,
                                  newdata = new_trial,
                                  # apply inverse link function
@@ -650,8 +649,7 @@ out_predict <- posterior_linpred(brms_object,
                                  allow_new_levels = TRUE,
                                  # and samples these according to the model
                                  sample_new_levels = "gaussian",
-                                 ndraws = 1000
-) |> 
+                                 ndraws = NULL) |> 
   as.data.frame() |> 
   rename(b_Intercept = V1) |> 
   mutate(trial = "Predicted")
@@ -890,6 +888,7 @@ draws <- as_draws_df(model)
 mu    <- draws$b_Intercept
 tau   <- draws$sd_trial__Intercept
 
+set.seed(1342)
 pred_log <- posterior_linpred(model,
                               newdata = data.frame(trial = "newstudy", sd = 0),
                               transform = FALSE,

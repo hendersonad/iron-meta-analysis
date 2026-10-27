@@ -121,16 +121,18 @@ ggsave(here::here("output/fairhf2/graphabstract_primary_postprobs.pdf"), width =
 
 
 # prediction interval  ----------------------------------------------------
+set.seed(1342)
 pred_log <- posterior_linpred(bayesian_fits[[1]],
-                              newdata = data.frame(trial = "newstudy", sd = 0),
+                              newdata = data.frame(trial = "newstudy", sd = 1e5),
                               transform = FALSE,
                               allow_new_levels = TRUE,
                               sample_new_levels = "gaussian",
-                              ndraws = NULL)[, 1]   # all draws, in the same order as draws
+                              ndraws = NULL)[, 1]   
 
 
 prediction_int <- tibble(logrr = pred_log) |> 
   mutate(pi = exp(pred_log))
+prediction_int |> median_qi(pi)
 
 ggplot(prediction_int, aes(x = pi, y = 1, color = after_stat(x<1))) + 
   geom_vline(xintercept = 1, lty = 1, col = "gray20", linewidth = 1.25) +
