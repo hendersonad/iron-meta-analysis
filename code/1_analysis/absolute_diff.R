@@ -6,6 +6,8 @@ library(here)
 library(estmeansd)
 library(bayesplot)
 
+source(here::here("code/0_dataprep/iron_data_fairhf2.R"))
+
 theme_set(
   ggthemes::theme_few(base_size = 11) +
     theme(plot.title = element_text(face = "bold"))
@@ -203,10 +205,10 @@ placebo_inputs <- plot_predictions(modelcontrolrates,
   theme(legend.position = "top")
 placebo_inputs
 
-ggsave(placebo_inputs,filename =  here("output/fairhf2/estimated_placebo_rates.pdf"), width = 6, height = 4)
-ggsave(placebo_inputs,filename =  here("output/fairhf2/estimated_placebo_rates.tiff"), width = 6, height = 4)
+ggsave(placebo_inputs,filename =  here("output/fairhf2/estimated_placebo_rates.pdf"), width = 8, height = 4)
+ggsave(placebo_inputs,filename =  here("output/fairhf2/estimated_placebo_rates.tiff"), width = 8, height = 4)
 
-## load estimated pooled RR
+# load estimated pooled RR ------------------------------------------------
 estimatedrr <- readRDS(here("brmsfits/fairhf2/fairhf2_normalprior/total_hfh_and_cv_death_0.125.rds"))
 
 rrs <- as_draws_df(estimatedrr, "b_Intercept") |> 
@@ -318,4 +320,39 @@ absolute_benefit_plot |>
 ggsave(here("output/fairhf2/absolute_benefit_by_baseline.pdf"), width = 6, height = 4)
 
 median_qi(ratediffs$ratediff)
-31.7-(31.7*0.83) # compare to the crudest estimate possible
+
+
+
+# adding observed rates ---------------------------------------------------
+labelratres_v2 <- iron_rec_cnpt |> 
+  select(trial, estimate) |> 
+  right_join(controlrates, by = c("trial"="study")) |> 
+  bind_rows(filter(labelrates, study == "Total") |> rename(trial=study, rates=controlrate) |> select(-label) |> mutate(estimate = median(rrs))) |> 
+  mutate(arr = (rates*estimate) - rates) |>
+  mutate(label = sprintf("%s\nRate=%.1f\nARR=%.1f", trial, rates, arr)) |> 
+  select(trial, label, rates, arr)  
+
+xlim <- quantile(estimated_control_rate, probs = c(0.01, 0.99))
+
+absolute_benefit_plot |> 
+  filter(controlrate >= xlim[1] & controlrate <= xlim[2]) |> 
+  ggplot(aes(x = controlrate, y = p50)) + 
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_line() + 
+  geom_ribbon(aes(ymin = p025, ymax = p975), alpha = 0.4) +
+  geom_point(
+    data = labelratres_v2,
+    aes(x = rates, y = arr),
+    size = 2
+  ) + 
+  ggrepel::geom_label_repel(
+    data = labelratres_v2,
+    aes(x = rates, label = label, y = arr),
+    alpha = 0.75
+  )  +
+  labs(y = "Absolute rate reduction (ARR)\n(per 100 years)", 
+       x = "Control group rate (events per 100 years)",
+       caption = "Labels show estimated event rate (per 100 years) in the control arm of each trial\nand estimated absolute rate reduction (ARR)")
+
+ggsave(here("output/fairhf2/absolute_benefit_by_baseline_v2.pdf"), width = 9, height = 5)
+
