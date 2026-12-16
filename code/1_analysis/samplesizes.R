@@ -1,6 +1,9 @@
 library(tidyverse)
 library(epiR)
 library(here)
+library(brms)
+library(tidybayes)
+library(marginaleffects)
 
 theme_set(
   ggthemes::theme_few(base_size = 9)
