@@ -109,6 +109,7 @@ get_overall_estimate <- function(model){
   
   # Prediction interval
   new_trial <- data.frame(trial="newstudy", sd = 0.08)
+  set.seed(1342)
   trt_predict <- posterior_linpred(model,
                                    newdata = new_trial,
                                    # apply inverse link function
