@@ -218,7 +218,7 @@ colors <- ghibli::ghibli_palette("MononokeMedium", type = "discrete")[c(5)]
 plotb_base <- filter(sample_n3, n < 12000) |> 
   ggplot(aes(x = rr, y= n_capped)) +
   scale_x_continuous(limits = c(0.56, 0.91)) +
-  scale_y_continuous(labels = scales::label_comma(), limits = c(0, 12000)) +
+  scale_y_continuous(labels = scales::label_comma(), limits = c(0, 12000), breaks = c(0, 5000, 1e4)) +
   labs(x = expression(RR), y  = "Trial size",
        title = "Estimated size to demonstrate IV iron efficacy for mortality and morbidity",
        caption = "Capped at n = 12,000 and a sample of 1,000 points shown for display purposes") +
